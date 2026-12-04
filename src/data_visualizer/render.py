@@ -27,6 +27,7 @@ from .spec import (
 )
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+SAMPLE_3D = 5_000  # 3D views get slow to rotate with more points than this
 MAX_CELLS = 15  # rows/columns kept on a heatmap axis
 MAX_SLICES = 200  # leaves kept on a treemap or sunburst
 DIVERGING = ["#F47067", "#1F2126", "#3B82F6"]
@@ -201,13 +202,10 @@ def _keep_top(r: _Recorder, name: str, n: int) -> None:
         )
 
 
-def _sample(r: _Recorder) -> bool:
-    if len(r.d) <= SAMPLE_ROWS:
+def _sample(r: _Recorder, n: int = SAMPLE_ROWS) -> bool:
+    if len(r.d) <= n:
         return False
-    r(
-        f"d = d.sample({SAMPLE_ROWS:_}, random_state=0)",
-        lambda d: d.sample(SAMPLE_ROWS, random_state=0),
-    )
+    r(f"d = d.sample({n:_}, random_state=0)", lambda d: d.sample(n, random_state=0))
     return True
 
 
@@ -278,7 +276,7 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
             kw = {"x": x, "y": value, "color": spec.color}
 
     elif k in (Kind.SCATTER, Kind.SCATTER3D):
-        sampled = _sample(r)
+        sampled = _sample(r, SAMPLE_3D if k == Kind.SCATTER3D else SAMPLE_ROWS)
         kw = {"x": spec.x, "y": spec.y[0], "color": spec.color}
         if k == Kind.SCATTER3D:
             kw["z"] = spec.z
@@ -331,7 +329,10 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
         )
         if spec.grain == WEEKDAY_HOUR:
             r(f"d = d.reindex({lit(WEEKDAYS)})", lambda d: d.reindex(WEEKDAYS))
-        kw = {"aspect": "auto", "labels": {"color": measure_label(spec)}}
+        kw = {
+            "aspect": "auto",
+            "labels": {"x": pretty(cols), "y": pretty(rows), "color": measure_label(spec)},
+        }
         if r.d.size <= 80:
             kw["text_auto"] = ".3s"
 
@@ -396,8 +397,6 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
     kw = {key: v for key, v in kw.items() if v is not None}
     if func != "imshow":
         kw["labels"] = {c: label for c, label in labels.items() if c in r.d.columns}
-        if func == "histogram":
-            kw["labels"]["count"] = "Rows"
     kw["title"] = title_for(spec)
     return Chart(data=r.d, code=r.code, func=func, kwargs=kw, after=after, sampled=sampled)
 
@@ -414,6 +413,10 @@ def figure(df: pd.DataFrame, spec: ChartSpec) -> go.Figure:
         fn(fig)
     style(fig, spec)
     return fig
+
+
+def _points(fig: go.Figure) -> int:
+    return sum(len(t.x) for t in fig.data if getattr(t, "x", None) is not None)
 
 
 def style(fig: go.Figure, spec: ChartSpec) -> None:
@@ -441,3 +444,8 @@ def style(fig: go.Figure, spec: ChartSpec) -> None:
         fig.update_layout(margin={"t": 48, "l": 8, "r": 8, "b": 8})
     if spec.kind == Kind.SCATTER3D:
         fig.update_layout(height=520)
+        fig.update_traces(marker={"size": 3 if _points(fig) > 1000 else 5})
+    if spec.kind == Kind.SCATTER and _points(fig) > 5000:
+        fig.update_traces(marker={"size": 4})
+    if spec.kind == Kind.HISTOGRAM:
+        fig.update_yaxes(title="Rows")
