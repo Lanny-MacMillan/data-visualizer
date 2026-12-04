@@ -36,7 +36,7 @@ CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
 html, body, .stApp {{ font-feature-settings: 'tnum' 1, 'cv11' 1; }}
-.block-container {{ padding-top: 2.2rem; max-width: 1360px; }}
+.block-container {{ padding-top: 4.2rem; max-width: 1360px; }}
 h1, h2, h3 {{ letter-spacing: -0.02em; font-weight: 600 !important; }}
 h1 {{ font-size: 1.5rem !important; }}
 h2 {{ font-size: 1.45rem !important; }}
@@ -52,6 +52,28 @@ h3 {{ font-size: 1rem !important; }}
 [data-testid="stSidebar"] {{ border-right: 1px solid {COLORS["border"]}; }}
 [data-testid="stExpander"] details {{ border-color: {COLORS["border"]}; border-radius: 10px; }}
 code {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
+.brand {{ font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: {COLORS["text"]}; }}
+.tagline {{ color: {COLORS["muted"]}; font-size: 0.85rem; margin: 2px 0 14px; }}
+.eyebrow {{
+    color: {COLORS["accent"]}; font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: -6px;
+}}
+.lede {{ color: {COLORS["muted"]}; max-width: 760px; margin-top: -4px; }}
+.kind {{
+    display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: {COLORS["accent"]};
+    background: rgba(59, 130, 246, 0.12); border-radius: 6px; padding: 2px 8px; margin-right: 10px;
+}}
+.reason {{ color: {COLORS["muted"]}; font-size: 0.85rem; }}
+.read-as {{
+    background: {COLORS["surface"]}; border: 1px solid {COLORS["border"]};
+    border-left: 3px solid {COLORS["accent"]}; border-radius: 8px;
+    padding: 10px 14px; margin: 8px 0 4px; color: {COLORS["text"]};
+}}
+.read-as span {{
+    color: {COLORS["muted"]}; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-right: 10px;
+}}
 </style>
 """
 
