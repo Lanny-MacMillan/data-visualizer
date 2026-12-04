@@ -13,12 +13,12 @@ the request was read so the user can tell when it guessed wrong.
 
 import re
 from dataclasses import dataclass, field
-from difflib import SequenceMatcher, get_close_matches
+from difflib import get_close_matches
 
 import pandas as pd
 
 from .profile import Profile, Role, words
-from .spec import WEEKDAY_HOUR, ChartSpec, Kind, phrase
+from .spec import WEEKDAY_HOUR, ChartSpec, Kind
 from .suggest import (
     DIRECTION_WORDS,
     TOP_BARS,
@@ -29,86 +29,25 @@ from .suggest import (
     nested,
     pick_grain,
 )
+from .views import alternatives, describe, examples
+from .vocab import (
+    AGG_WORDS,
+    CHART_WORDS,
+    GRAIN_WORDS,
+    MARKERS,
+    NEGATIONS,
+    PHRASES,
+    STOPWORDS,
+    TIME_WORDS,
+    YES_NO,
+    aliases,
+    partial_aliases,
+    phrase_match,
+    singular,
+    tokenize,
+)
 
-AGG_WORDS = {
-    "average": "mean", "avg": "mean", "mean": "mean", "typical": "mean",
-    "total": "sum", "sum": "sum", "overall": "sum",
-    "median": "median",
-    "max": "max", "maximum": "max", "highest": "max", "biggest": "max", "largest": "max",
-    "min": "min", "minimum": "min", "lowest": "min", "smallest": "min",
-    "count": "count",
-}  # fmt: skip
-
-CHART_WORDS = {
-    "line": Kind.LINE, "lines": Kind.LINE,
-    "area": Kind.AREA,
-    "bar": Kind.BAR, "bars": Kind.BAR, "column": Kind.BAR, "ranking": Kind.BAR,
-    "scatter": Kind.SCATTER,
-    "histogram": Kind.HISTOGRAM, "distribution": Kind.HISTOGRAM, "spread": Kind.HISTOGRAM,
-    "box": Kind.BOX, "boxplot": Kind.BOX,
-    "violin": Kind.VIOLIN,
-    "heatmap": Kind.HEATMAP,
-    "treemap": Kind.TREEMAP,
-    "sunburst": Kind.SUNBURST,
-    "pie": Kind.DONUT, "donut": Kind.DONUT, "share": Kind.DONUT, "proportion": Kind.DONUT,
-    "3d": Kind.SCATTER3D,
-    "polar": Kind.POLAR, "radar": Kind.POLAR, "compass": Kind.POLAR,
-    "map": Kind.MAP, "maps": Kind.MAP, "where": None,
-    "correlation": Kind.CORR, "correlations": Kind.CORR, "corr": Kind.CORR,
-}  # fmt: skip
-
-GRAIN_WORDS = {
-    "hour": "h", "hours": "h", "hourly": "h",
-    "day": "D", "days": "D", "daily": "D",
-    "week": "W", "weeks": "W", "weekly": "W",
-    "month": "M", "months": "M", "monthly": "M",
-    "quarter": "Q", "quarters": "Q", "quarterly": "Q",
-    "year": "Y", "years": "Y", "yearly": "Y", "annual": "Y", "annually": "Y",
-}  # fmt: skip
-
-# Fixed phrases, longest first. Each maps to a (kind, value) item.
-PHRASES = [
-    (("relationship", "between"), ("marker", "rel")),
-    (("correlation", "between"), ("marker", "rel")),
-    (("broken", "down", "by"), ("marker", "by")),
-    (("over", "the", "years"), ("time", None)),
-    (("weekday", "and", "hour"), ("weekhour", None)),
-    (("day", "of", "week"), ("weekhour", None)),
-    (("day", "of", "the", "week"), ("weekhour", None)),
-    (("hour", "of", "the", "week"), ("weekhour", None)),
-    (("time", "of", "week"), ("weekhour", None)),
-    (("over", "time"), ("time", None)),
-    (("how", "many"), ("agg", "count")),
-    (("number", "of"), ("agg", "count")),
-    (("colored", "by"), ("marker", "color")),
-    (("coloured", "by"), ("marker", "color")),
-    (("color", "by"), ("marker", "color")),
-    (("colour", "by"), ("marker", "color")),
-    (("split", "by"), ("marker", "color")),
-    (("for", "each"), ("marker", "by")),
-    (("grouped", "by"), ("marker", "by")),
-    (("box", "plot"), ("chart", Kind.BOX)),
-    (("heat", "map"), ("chart", Kind.HEATMAP)),
-    (("tree", "map"), ("chart", Kind.TREEMAP)),
-]
-
-MARKERS = {"by": "by", "per": "by", "across": "by", "vs": "vs", "versus": "vs", "against": "vs"}
-TIME_WORDS = {"trend", "trends", "timeline", "time", "history"}
-NEGATIONS = {"non", "not", "no", "without"}
-YES_NO = {"yes", "no", "true", "false", "y", "n"}
-
-SYNONYMS = {"gender": "sex", "sex": "gender", "nation": "country", "nations": "country"}
-
-# Words too generic to stand in for a longer column name on their own.
-GENERIC = {"total", "count", "sum", "avg", "mean", "num", "number", "id", "no", "of", "per", "rate"}
-
-_STOPWORDS = """
-    a an the of and or for in on at to is are was be as with from into than then show
-    me give i want see lets let make draw plot chart graph what whats which how does do
-    did can could would where all data each between compare comparing over vs only just
-    my our their its it this that these those values value
-"""
-STOPWORDS = set(_STOPWORDS.split())
+__all__ = ["Answer", "alternatives", "ask", "describe", "examples"]
 
 
 @dataclass
@@ -127,76 +66,6 @@ class Item:
     kind: str  # column, value, marker, agg, chart, grain, time, weekhour, year, top, neg, and
     value: object = None
     extra: object = None
-
-
-def tokenize(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def singular(word: str) -> str:
-    if word.endswith("ies") and len(word) > 4:
-        return word[:-3] + "y"
-    if word.endswith("es") and word[:-2].endswith(("x", "sh", "ch", "ss")):
-        return word[:-2]
-    if word.endswith("s") and not word.endswith("ss") and len(word) > 3:
-        return word[:-1]
-    return word
-
-
-def word_match(want: str, toks: list[str], j: int) -> int:
-    """How many request words starting at j spell `want` (0, 1 or 2)."""
-    if j >= len(toks):
-        return 0
-    t = toks[j]
-    if t in (want, want + "s") or singular(t) == want:
-        return 1
-    if SYNONYMS.get(t) == want:
-        return 1
-    if len(want) >= 3 and t.startswith(want) and t not in STOPWORDS:
-        return 1
-    # Swapped letters: "dya" -> "day"
-    swapped = sum(a != b for a, b in zip(t, want, strict=False)) == 2
-    if len(t) == len(want) >= 3 and sorted(t) == sorted(want) and swapped:
-        return 1
-    if len(want) >= 5 and len(t) >= 5 and SequenceMatcher(None, t, want).ratio() >= 0.85:
-        return 1
-    # "per capita" -> "percap"
-    joined = t + toks[j + 1] if j + 1 < len(toks) else t
-    if len(want) >= 5 and len(t) < len(want) and joined.startswith(want):
-        return 2
-    return 0
-
-
-def phrase_match(alias: list[str], toks: list[str], i: int) -> int:
-    k = i
-    for want in alias:
-        used = word_match(want, toks, k)
-        if not used:
-            return 0
-        k += used
-    return k - i
-
-
-def aliases(name: str) -> list[list[str]]:
-    parts = words(name)
-    out = [parts]
-    if len(parts) > 1:
-        out.append(["".join(parts)])
-    return out
-
-
-def partial_aliases(names: list[str]) -> dict[str, list[str]]:
-    """Single words that point at one column: "bill" -> total_bill, "gdp" -> gdpPercap."""
-    owners: dict[str, list[str]] = {}
-    for name in names:
-        parts = words(name)
-        if len(parts) < 2:
-            continue
-        for w in set(parts):
-            skip = w in GENERIC or w in GRAIN_WORDS or w in TIME_WORDS or w in STOPWORDS
-            if len(w) >= 3 and not skip:
-                owners.setdefault(w, []).append(name)
-    return {w: names_[0] for w, names_ in owners.items() if len(names_) == 1}
 
 
 class _Reader:
@@ -666,214 +535,3 @@ def _nested_pair(df: pd.DataFrame, dims: list[str]) -> tuple[str, str] | None:
     if nested(df, b, a):
         return (b, a)
     return None
-
-
-CHART_PHRASES = {
-    Kind.LINE: "a line chart",
-    Kind.AREA: "an area chart",
-    Kind.BAR: "a bar chart",
-    Kind.SCATTER: "a scatter plot",
-    Kind.SCATTER3D: "a 3D scatter plot",
-    Kind.HISTOGRAM: "a histogram",
-    Kind.BOX: "a box plot",
-    Kind.VIOLIN: "a violin plot",
-    Kind.HEATMAP: "a heatmap",
-    Kind.CORR: "a correlation matrix",
-    Kind.TREEMAP: "a treemap",
-    Kind.SUNBURST: "a sunburst",
-    Kind.DONUT: "a donut chart",
-    Kind.POLAR: "a polar bar chart",
-    Kind.MAP: "a point map",
-    Kind.CHOROPLETH: "a world map",
-}
-AGG_PHRASES = {
-    "mean": "Average",
-    "sum": "Total",
-    "median": "Median",
-    "max": "Highest",
-    "min": "Lowest",
-    "count": "Count of",
-}
-GRAIN_PHRASES = {"h": "hour", "D": "day", "W": "week", "M": "month", "Q": "quarter", "Y": "year"}
-
-
-def describe(spec: ChartSpec) -> str:
-    """'Average of tip, grouped by day, as a bar chart'."""
-    k = spec.kind
-    parts: list[str] = []
-    if k in (Kind.SCATTER, Kind.SCATTER3D):
-        axes = f"{spec.y[0]} against {spec.x}" + (f" and {spec.z}" if spec.z else "")
-        parts.append(axes[0].upper() + axes[1:])
-    elif k == Kind.HISTOGRAM:
-        parts.append(f"Spread of {spec.x}")
-    elif k == Kind.CORR:
-        parts.append("Correlations between " + ", ".join(spec.dims))
-    elif k == Kind.MAP:
-        parts.append(f"Each row placed by {spec.dims[0]} and {spec.dims[1]}")
-    elif not spec.y:
-        parts.append("Count of rows")
-    elif spec.agg:
-        parts.append(f"{AGG_PHRASES[spec.agg]} {' and '.join(spec.y)}")
-    else:
-        parts.append(" and ".join(spec.y))
-
-    if k in (Kind.BOX, Kind.VIOLIN):
-        parts[0] = f"Spread of {spec.y[0]}"
-    if spec.grain == WEEKDAY_HOUR:
-        parts.append("by weekday and hour")
-    elif k in (Kind.LINE, Kind.AREA) and spec.grain:
-        parts.append(f"over {spec.x} by {GRAIN_PHRASES[spec.grain]}")
-    elif k in (Kind.LINE, Kind.AREA):
-        parts.append(f"over {spec.x}")
-    elif k in (Kind.HEATMAP, Kind.TREEMAP, Kind.SUNBURST, Kind.CORR) and spec.dims:
-        if k != Kind.CORR:
-            parts.append("by " + " and ".join(spec.dims))
-    elif k == Kind.CHOROPLETH:
-        parts.append(f"for each {spec.x}")
-    elif spec.x and k not in (Kind.SCATTER, Kind.SCATTER3D, Kind.HISTOGRAM):
-        parts.append(f"grouped by {spec.x}")
-    if spec.top and not spec.others and k == Kind.BAR:
-        parts.append(f"top {spec.top}" if spec.top > 0 else f"bottom {-spec.top}")
-    if spec.color and k != Kind.HEATMAP:
-        parts.append(f"colored by {spec.color}")
-    for name, op, value in spec.filters:
-        if op == "year":
-            parts.append(f"in {value}")
-        elif op == "in":
-            parts.append(f"only where {name} is " + " or ".join(map(str, value)))
-        else:
-            parts.append(f"only where {name} is {value}")
-    parts.append(f"as {CHART_PHRASES[k]}")
-    return ", ".join(parts)
-
-
-def alternatives(spec: ChartSpec, df: pd.DataFrame, prof: Profile) -> list[ChartSpec]:
-    """Other ways to draw the same request."""
-    k, out = spec.kind, []
-    f = spec.filters
-    numbers = measures(prof)
-    if k == Kind.BAR and spec.x:
-        if spec.y:
-            out.append(ChartSpec(Kind.BOX, x=spec.x, y=spec.y, filters=f))
-        if (spec.agg in ("sum", None)) and df[spec.x].nunique() <= 6 and not spec.color:
-            out.append(ChartSpec(Kind.DONUT, x=spec.x, y=spec.y, agg=spec.agg, filters=f))
-        if spec.agg in ("sum", None):
-            dims = (spec.x, spec.color) if spec.color else (spec.x,)
-            out.append(ChartSpec(Kind.TREEMAP, dims=dims, y=spec.y, agg=spec.agg, filters=f))
-        if spec.color:
-            out.append(
-                ChartSpec(
-                    Kind.HEATMAP, dims=(spec.x, spec.color), y=spec.y, agg=spec.agg, filters=f
-                )
-            )
-        if spec.y and not spec.color and df[spec.x].nunique() <= 12:
-            out.append(ChartSpec(Kind.POLAR, x=spec.x, y=spec.y, agg=spec.agg or "sum", filters=f))
-    elif k in (Kind.LINE, Kind.AREA):
-        out.append(spec.with_(kind=Kind.AREA if k == Kind.LINE else Kind.LINE))
-        if spec.y:
-            out.append(ChartSpec(Kind.HISTOGRAM, x=spec.y[0], filters=f))
-        col = prof.column(spec.x)
-        if col.role == Role.DATE and col.has_time:
-            out.append(
-                ChartSpec(
-                    Kind.HEATMAP,
-                    x=spec.x,
-                    y=spec.y[:1],
-                    agg="mean" if spec.y else None,
-                    grain=WEEKDAY_HOUR,
-                    filters=f,
-                )
-            )
-    elif k == Kind.SCATTER:
-        others = [n for n in numbers if n not in (spec.x, spec.y[0])]
-        if others:
-            out.append(
-                ChartSpec(
-                    Kind.SCATTER3D, x=spec.x, y=spec.y, z=others[0], color=spec.color, filters=f
-                )
-            )
-        if spec.color:
-            out.append(ChartSpec(Kind.BOX, x=spec.color, y=spec.y, filters=f))
-        out.append(ChartSpec(Kind.HISTOGRAM, x=spec.y[0], color=spec.color, filters=f))
-        if len(numbers) >= 3:
-            out.append(ChartSpec(Kind.CORR, dims=tuple(numbers[:12]), filters=f))
-    elif k == Kind.HISTOGRAM:
-        out.append(ChartSpec(Kind.BOX, x=spec.color, y=(spec.x,), filters=f))
-        out.append(ChartSpec(Kind.VIOLIN, x=spec.color, y=(spec.x,), filters=f))
-    elif k in (Kind.BOX, Kind.VIOLIN):
-        out.append(spec.with_(kind=Kind.VIOLIN if k == Kind.BOX else Kind.BOX))
-        out.append(ChartSpec(Kind.HISTOGRAM, x=spec.y[0], color=spec.x, filters=f))
-        if spec.x:
-            out.append(ChartSpec(Kind.BAR, x=spec.x, y=spec.y, agg="mean", filters=f))
-    elif k == Kind.HEATMAP and spec.dims:
-        a, b = spec.dims
-        out.append(ChartSpec(Kind.BAR, x=a, color=b, y=spec.y, agg=spec.agg, filters=f))
-        out.append(ChartSpec(Kind.SUNBURST, dims=spec.dims, y=spec.y, agg=spec.agg, filters=f))
-    elif k in (Kind.TREEMAP, Kind.SUNBURST):
-        other = Kind.SUNBURST if k == Kind.TREEMAP else Kind.TREEMAP
-        out.append(spec.with_(kind=other))
-        out.append(
-            ChartSpec(Kind.BAR, x=spec.dims[-1], y=spec.y, agg=spec.agg, top=TOP_BARS, filters=f)
-        )
-    elif k == Kind.DONUT:
-        out.append(ChartSpec(Kind.BAR, x=spec.x, y=spec.y, agg=spec.agg, filters=f))
-        out.append(ChartSpec(Kind.TREEMAP, dims=(spec.x,), y=spec.y, agg=spec.agg, filters=f))
-    elif k == Kind.CHOROPLETH:
-        out.append(ChartSpec(Kind.BAR, x=spec.x, y=spec.y, agg=spec.agg, top=TOP_BARS, filters=f))
-    elif k == Kind.POLAR:
-        out.append(
-            ChartSpec(Kind.BAR, x=spec.x, y=spec.y, agg=spec.agg, color=spec.color, filters=f)
-        )
-    elif k == Kind.SCATTER3D:
-        out.append(ChartSpec(Kind.SCATTER, x=spec.x, y=spec.y, color=spec.color, filters=f))
-    seen, unique = {spec}, []
-    for alt in out:
-        if alt not in seen:
-            seen.add(alt)
-            unique.append(alt)
-    return unique[:4]
-
-
-def plural(name: str) -> str:
-    text = phrase(name)
-    if text.endswith("y") and not text.endswith(("ay", "ey", "oy")):
-        return text[:-1] + "ies"
-    return text if text.endswith("s") else text + "s"
-
-
-def examples(df: pd.DataFrame, prof: Profile) -> list[str]:
-    """Requests that show off what this dataset can do."""
-    nums, cats = measures(prof), categories(df, prof)
-    means = [n for n in nums if default_agg(n) == "mean"] or nums
-    dates = prof.by_role(Role.DATE)
-    stamps = [c.name for c in prof.columns if c.role == Role.DATE and c.has_time]
-    out: list[str] = []
-    if stamps and nums:
-        out.append(f"{phrase(nums[0])} by weekday and hour")
-    if dates and nums:
-        out.append(f"{phrase(means[0])} over time")
-    if prof.by_role(Role.LAT) and prof.by_role(Role.LON):
-        out.append(f"{phrase(nums[0])} on a map" if nums else "map")
-    elif prof.by_role(Role.COUNTRY) and nums:
-        out.append(f"map of {phrase(means[0])}")
-    if cats and nums:
-        out.append(f"average {phrase(means[0])} by {phrase(cats[0])}")
-    many = [c for c in prof.by_role(Role.CATEGORY, Role.COUNTRY) if prof.column(c).distinct > 10]
-    if many and nums:
-        out.append(f"top 10 {plural(many[0])} by {phrase(nums[0])}")
-    if len(nums) >= 2:
-        pair = df[nums].corr().abs().where(lambda c: c < 1).stack()
-        if not pair.empty:
-            x, y = pair.idxmax()
-            small = [c for c in cats if prof.column(c).distinct <= 8]
-            colored = f" colored by {phrase(small[0])}" if small else ""
-            out.append(f"{phrase(y)} vs {phrase(x)}{colored}")
-    if nums and cats:
-        out.append(f"distribution of {phrase(means[0])} by {phrase(cats[0])}")
-    elif nums:
-        out.append(f"distribution of {phrase(nums[0])}")
-    if not nums and cats:
-        out.append(f"how many rows by {phrase(cats[0])}")
-    unique = list(dict.fromkeys(out))
-    return unique[:6]
-
