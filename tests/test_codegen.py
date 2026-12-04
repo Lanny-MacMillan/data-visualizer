@@ -95,3 +95,14 @@ def test_shown_code_matches_for_every_suggestion(name):
     df = clean(getattr(px.data, name)())
     for spec in suggest(df, profile(df)):
         assert_same_chart(df, spec)
+
+
+def test_shown_code_for_ranked_and_compared_bars():
+    gap = px.data.gapminder()
+    year = (("year", "year", 2007),)
+    bottom = ChartSpec(Kind.BAR, x="country", y=("lifeExp",), agg="mean", top=-5, others=False)
+    assert_same_chart(gap, bottom.with_(filters=year))
+    top = ChartSpec(Kind.BAR, x="country", y=("pop",), agg="sum", top=10, others=False)
+    assert_same_chart(gap, top.with_(filters=year))
+    picked = (("continent", "in", ("Asia", "Europe")),)
+    assert_same_chart(gap, ChartSpec(Kind.BOX, x="continent", y=("lifeExp",), filters=picked))
