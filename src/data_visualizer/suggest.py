@@ -175,6 +175,17 @@ def candidates(df: pd.DataFrame, prof: Profile) -> list[tuple[float, ChartSpec]]
                     reason="Timestamps with hours: spot the busy times of the week",
                 ),
             )
+            add(
+                84,
+                ChartSpec(
+                    Kind.SURFACE,
+                    x=date,
+                    y=(m,) if m else (),
+                    agg="mean" if m else None,
+                    grain=WEEKDAY_HOUR,
+                    reason="The same week as a 3D surface: drag to rotate",
+                ),
+            )
 
     lat, lon = prof.by_role(Role.LAT), prof.by_role(Role.LON)
     if lat and lon:

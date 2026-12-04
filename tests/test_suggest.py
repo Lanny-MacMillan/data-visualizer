@@ -35,6 +35,8 @@ def test_timestamps_with_hours_give_a_weekday_hour_heatmap():
     df = pd.DataFrame({"t": pd.date_range("2024-01-01", periods=500, freq="h"), "trips": 1})
     heat = next(s for s in specs(df) if s.kind == Kind.HEATMAP)
     assert heat.grain == WEEKDAY_HOUR
+    surface = next(s for s in specs(df) if s.kind == Kind.SURFACE)
+    assert surface.grain == WEEKDAY_HOUR
 
 
 def test_category_and_number_give_a_capped_bar():

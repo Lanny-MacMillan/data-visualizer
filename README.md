@@ -52,6 +52,7 @@ The pieces are then put together into a chart. Some requests it understands:
 | bottom 5 countries by life expectancy | Average lifeExp, grouped by country, bottom 5, in 2007, as a bar chart |
 | life expectancy in China | Average lifeExp, over year, only where country is China, as a line chart |
 | trips by weekday and hour | Average trips, by weekday and hour, as a heatmap |
+| trips by weekday and hour in 3d | Average trips, by weekday and hour, as a 3D surface |
 | map of gdp in 1977 | Average gdpPercap, for each country, in 1977, as a world map |
 
 If nothing matches, it says which columns exist and suggests close spellings. The test suite
@@ -71,7 +72,7 @@ the same data as the app.
 | The data has | Suggested chart |
 | --- | --- |
 | dates and a number | line over time, rolled up to a sensible period |
-| timestamps with hours | weekday by hour heatmap |
+| timestamps with hours | weekday by hour heatmap, and the same week as a 3D surface |
 | a category and a number | sorted bar of the top 15, the rest grouped as "Other" |
 | a few groups adding up to a total | donut |
 | two related numbers | scatter, with the correlation in the reason |
@@ -102,7 +103,7 @@ A few rules keep charts honest:
 | Sample | What it shows off |
 | --- | --- |
 | World development (Gapminder) | world map, treemap, panel data |
-| NYC taxi trips by hour | weekday by hour heatmap, 17,500 rows. Built by my [pipeline-dashboard](https://github.com/Lanny-MacMillan/pipeline-dashboard) project from 93 million raw trips |
+| NYC taxi trips by hour | weekday by hour heatmap and 3D surface, 17,500 rows. Built by my [pipeline-dashboard](https://github.com/Lanny-MacMillan/pipeline-dashboard) project from 93 million raw trips |
 | NYC taxi pickups by zone | borough and zone treemap |
 | Messy sales export | the file cleanup (made-up data, see `scripts/make_sales_sample.py`) |
 | Restaurant tips | categories, filters, comparisons |
@@ -140,7 +141,7 @@ src/data_visualizer/
     samples.py             built-in datasets
     theme.py               dark theme for the page and charts
     ui/                    the four pages and shared pieces
-tests/                     222 tests, including a smoke test of every page with every sample
+tests/                     227 tests, including a smoke test of every page with every sample
 scripts/                   sample data generator, keep-awake script
 ```
 

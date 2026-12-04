@@ -13,6 +13,7 @@ TIPS_SPECS = [
     ChartSpec(Kind.VIOLIN, x="day", y=("tip",)),
     ChartSpec(Kind.HEATMAP, dims=("day", "time")),
     ChartSpec(Kind.HEATMAP, dims=("day", "time"), y=("tip",), agg="mean"),
+    ChartSpec(Kind.SURFACE, dims=("day", "time"), y=("tip",), agg="mean"),
     ChartSpec(Kind.CORR, dims=("total_bill", "tip", "size")),
     ChartSpec(Kind.TREEMAP, dims=("day", "time"), y=("total_bill",), agg="sum"),
     ChartSpec(Kind.SUNBURST, dims=("sex", "smoker")),

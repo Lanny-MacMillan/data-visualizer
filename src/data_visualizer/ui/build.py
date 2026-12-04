@@ -104,7 +104,7 @@ def controls(ds: Dataset, prof: Profile, start: ChartSpec) -> ChartSpec:
         y = _pick("Value", nums, s.y[0] if s.y else None, "b-y")
         x = _pick("Group by", cats, s.x, "b-x", none=True)
         return ChartSpec(kind, x=x, y=(y,) if y else ())
-    if kind == Kind.HEATMAP:
+    if kind in (Kind.HEATMAP, Kind.SURFACE):
         modes = (["Weekday × hour"] if stamps else []) + (
             ["Two categories"] if len(cats) >= 2 else []
         )
@@ -173,6 +173,7 @@ def available(kind: Kind, prof: Profile) -> bool:
         Kind.BOX: nums >= 1,
         Kind.VIOLIN: nums >= 1,
         Kind.HEATMAP: cats >= 2 or stamps,
+        Kind.SURFACE: cats >= 2 or stamps,
         Kind.CORR: nums >= 2,
         Kind.TREEMAP: cats >= 1,
         Kind.SUNBURST: cats >= 1,
@@ -198,7 +199,8 @@ def ready(spec: ChartSpec) -> str | None:
         return "Pick at least two numbers."
     if spec.kind in (Kind.TREEMAP, Kind.SUNBURST) and not spec.dims:
         return "Pick at least one level."
-    if spec.kind == Kind.HEATMAP and spec.grain != WEEKDAY_HOUR and None in spec.dims:
+    grid = spec.kind in (Kind.HEATMAP, Kind.SURFACE)
+    if grid and spec.grain != WEEKDAY_HOUR and (len(spec.dims) < 2 or None in spec.dims):
         return "Pick two categories."
     return None
 

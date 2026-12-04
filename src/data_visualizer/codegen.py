@@ -30,14 +30,32 @@ def call(func: str, kwargs: dict) -> str:
     return f"fig = px.{func}(\n" + "".join(f"    {a},\n" for a in args) + ")"
 
 
+def surface_call(kwargs: dict) -> str:
+    labels = kwargs["labels"]
+    scene = {
+        "xaxis_title": labels["x"],
+        "yaxis_title": labels["y"],
+        "zaxis_title": labels["color"],
+    }
+    return (
+        "fig = go.Figure(go.Surface(z=d.to_numpy(), x=list(d.columns), y=list(d.index)))\n"
+        f"fig.update_layout(title={lit(kwargs['title'])}, scene={lit(scene)})"
+    )
+
+
 def to_code(df: pd.DataFrame, spec: ChartSpec, load: str | None = None) -> str:
     """Runnable code for the chart. `load` is the line that creates `df`, if any."""
     chart = build(df, spec)
-    lines = ["import pandas as pd", "import plotly.express as px", ""]
+    lines = ["import pandas as pd", "import plotly.express as px"]
+    if chart.func == "surface":
+        lines.append("import plotly.graph_objects as go")
+    lines.append("")
     if load:
         lines += [load, ""]
     lines += chart.code
-    lines.append(call(chart.func, chart.kwargs))
+    lines.append(
+        surface_call(chart.kwargs) if chart.func == "surface" else call(chart.func, chart.kwargs)
+    )
     lines += [code for code, _ in chart.after]
     lines.append("fig.show()")
     return "\n".join(lines) + "\n"

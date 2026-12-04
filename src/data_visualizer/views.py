@@ -16,6 +16,7 @@ CHART_PHRASES = {
     Kind.BOX: "a box plot",
     Kind.VIOLIN: "a violin plot",
     Kind.HEATMAP: "a heatmap",
+    Kind.SURFACE: "a 3D surface",
     Kind.CORR: "a correlation matrix",
     Kind.TREEMAP: "a treemap",
     Kind.SUNBURST: "a sunburst",
@@ -65,7 +66,7 @@ def describe(spec: ChartSpec) -> str:
         parts.append(f"over {spec.x} by {GRAIN_PHRASES[spec.grain]}")
     elif k in (Kind.LINE, Kind.AREA):
         parts.append(f"over {spec.x}")
-    elif k in (Kind.HEATMAP, Kind.TREEMAP, Kind.SUNBURST, Kind.CORR) and spec.dims:
+    elif k in (Kind.HEATMAP, Kind.SURFACE, Kind.TREEMAP, Kind.SUNBURST, Kind.CORR) and spec.dims:
         if k != Kind.CORR:
             parts.append("by " + " and ".join(spec.dims))
     elif k == Kind.CHOROPLETH:
@@ -74,7 +75,7 @@ def describe(spec: ChartSpec) -> str:
         parts.append(f"grouped by {spec.x}")
     if spec.top and not spec.others and k == Kind.BAR:
         parts.append(f"top {spec.top}" if spec.top > 0 else f"bottom {-spec.top}")
-    if spec.color and k != Kind.HEATMAP:
+    if spec.color and k not in (Kind.HEATMAP, Kind.SURFACE):
         parts.append(f"colored by {spec.color}")
     for name, op, value in spec.filters:
         if op == "year":
@@ -145,7 +146,10 @@ def alternatives(spec: ChartSpec, df: pd.DataFrame, prof: Profile) -> list[Chart
         out.append(ChartSpec(Kind.HISTOGRAM, x=spec.y[0], color=spec.x, filters=f))
         if spec.x:
             out.append(ChartSpec(Kind.BAR, x=spec.x, y=spec.y, agg="mean", filters=f))
-    elif k == Kind.HEATMAP and spec.dims:
+    elif k in (Kind.HEATMAP, Kind.SURFACE):
+        other = Kind.SURFACE if k == Kind.HEATMAP else Kind.HEATMAP
+        out.append(spec.with_(kind=other))
+    if k in (Kind.HEATMAP, Kind.SURFACE) and spec.dims:
         a, b = spec.dims
         out.append(ChartSpec(Kind.BAR, x=a, color=b, y=spec.y, agg=spec.agg, filters=f))
         out.append(ChartSpec(Kind.SUNBURST, dims=spec.dims, y=spec.y, agg=spec.agg, filters=f))

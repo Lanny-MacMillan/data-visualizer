@@ -25,6 +25,7 @@ from .spec import (
     phrase,
     pretty,
 )
+from .theme import SCALE
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 SAMPLE_3D = 5_000  # 3D views get slow to rotate with more points than this
@@ -76,9 +77,9 @@ def title_for(spec: ChartSpec) -> str:
         return "How the numbers move together"
     if spec.kind == Kind.MAP:
         return f"{pretty(spec.color)} by location" if spec.color else "Locations"
-    if spec.kind == Kind.HEATMAP and spec.grain == WEEKDAY_HOUR:
+    if spec.kind in (Kind.HEATMAP, Kind.SURFACE) and spec.grain == WEEKDAY_HOUR:
         return f"{measure} by weekday and hour"
-    if spec.kind in (Kind.HEATMAP, Kind.TREEMAP, Kind.SUNBURST):
+    if spec.kind in (Kind.HEATMAP, Kind.SURFACE, Kind.TREEMAP, Kind.SUNBURST):
         return f"{measure} by " + " and ".join(phrase(d) for d in spec.dims)
     if spec.kind in (Kind.LINE, Kind.AREA) and len(spec.y) > 1:
         return ", ".join(spec.y) + " over time"
@@ -306,8 +307,8 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
             _keep_top(r, spec.x, MAX_CELLS)
         kw = {"x": spec.x, "y": spec.y[0], "color": spec.color}
 
-    elif k == Kind.HEATMAP:
-        func = "imshow"
+    elif k in (Kind.HEATMAP, Kind.SURFACE):
+        func = "imshow" if k == Kind.HEATMAP else "surface"
         if spec.grain == WEEKDAY_HOUR:
             x = spec.x
             r(
@@ -331,12 +332,13 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
         )
         if spec.grain == WEEKDAY_HOUR:
             r(f"d = d.reindex({lit(WEEKDAYS)})", lambda d: d.reindex(WEEKDAYS))
-        kw = {
-            "aspect": "auto",
-            "labels": {"x": pretty(cols), "y": pretty(rows), "color": measure_label(spec)},
-        }
-        if r.d.size <= 80:
-            kw["text_auto"] = ".3s"
+        names = {"x": pretty(cols), "y": pretty(rows), "color": measure_label(spec)}
+        if k == Kind.SURFACE:
+            kw = {"labels": names}
+        else:
+            kw = {"aspect": "auto", "labels": names}
+            if r.d.size <= 80:
+                kw["text_auto"] = ".3s"
 
     elif k == Kind.CORR:
         func = "imshow"
@@ -397,7 +399,7 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
         raise ValueError(f"Unknown chart kind: {k}")
 
     kw = {key: v for key, v in kw.items() if v is not None}
-    if func != "imshow":
+    if func not in ("imshow", "surface"):
         kw["labels"] = {c: label for c, label in labels.items() if c in r.d.columns}
     kw["title"] = title_for(spec)
     return Chart(data=r.d, code=r.code, func=func, kwargs=kw, after=after, sampled=sampled)
@@ -408,9 +410,26 @@ def _zoom(d: pd.DataFrame, lat: str, lon: str) -> int:
     return int(max(1, min(14, round(8.5 - 3.3 * math.log10(span * 10)))))
 
 
+def surface(d: pd.DataFrame, labels: dict[str, str], title: str) -> go.Figure:
+    """A pivot table drawn as a 3D surface. Plotly Express has no surface, so this uses go."""
+    fig = go.Figure(go.Surface(z=d.to_numpy(), x=list(d.columns), y=list(d.index)))
+    fig.update_layout(
+        title=title,
+        scene={
+            "xaxis_title": labels["x"],
+            "yaxis_title": labels["y"],
+            "zaxis_title": labels["color"],
+        },
+    )
+    return fig
+
+
 def figure(df: pd.DataFrame, spec: ChartSpec) -> go.Figure:
     chart = build(df, spec)
-    fig = getattr(px, chart.func)(chart.data, **chart.kwargs)
+    if chart.func == "surface":
+        fig = surface(chart.data, **chart.kwargs)
+    else:
+        fig = getattr(px, chart.func)(chart.data, **chart.kwargs)
     for _, fn in chart.after:
         fn(fig)
     style(fig, spec)
@@ -444,8 +463,16 @@ def style(fig: go.Figure, spec: ChartSpec) -> None:
     if spec.kind in (Kind.TREEMAP, Kind.SUNBURST):
         fig.update_traces(marker={"line": {"color": "#08090B", "width": 1}})
         fig.update_layout(margin={"t": 48, "l": 8, "r": 8, "b": 8})
+    if spec.kind in (Kind.SCATTER3D, Kind.SURFACE):
+        axis = {"backgroundcolor": "rgba(0,0,0,0)", "gridcolor": "#2A2D33", "showbackground": True}
+        fig.update_scenes(xaxis=axis, yaxis=axis, zaxis=axis)
+        fig.update_layout(height=520, margin={"l": 0, "r": 0, "b": 0})
+    if spec.kind == Kind.SURFACE:
+        fig.update_traces(
+            colorscale=SCALE, colorbar={"thickness": 10, "len": 0.6}, selector={"type": "surface"}
+        )
+        fig.update_scenes(camera={"eye": {"x": 1.6, "y": -1.5, "z": 0.9}})
     if spec.kind == Kind.SCATTER3D:
-        fig.update_layout(height=520)
         fig.update_traces(marker={"size": 3 if _points(fig) > 1000 else 5})
     if spec.kind == Kind.SCATTER and _points(fig) > 5000:
         fig.update_traces(marker={"size": 4})

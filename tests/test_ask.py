@@ -124,6 +124,12 @@ CASES = [
     ("carshare", "car hours on a map", dict(kind=Kind.MAP, color="car_hours")),
     ("wind", "frequency by direction", dict(kind=Kind.POLAR, x="direction")),
     ("taxi", "trips by weekday and hour", dict(kind=Kind.HEATMAP, grain=WEEKDAY_HOUR)),
+    (
+        "taxi",
+        "trips by weekday and hour in 3d",
+        dict(kind=Kind.SURFACE, grain=WEEKDAY_HOUR),
+    ),
+    ("tips", "surface of tip by day and time", dict(kind=Kind.SURFACE, dims=("day", "time"))),
     ("taxi", "trips per day", dict(kind=Kind.LINE, grain="D", agg="sum")),
     ("taxi", "trips in Queens by week", dict(grain="W", filters=(("borough", "==", "Queens"),))),
     ("taxi", "total trips by borough", dict(kind=Kind.BAR, x="borough", agg="sum")),

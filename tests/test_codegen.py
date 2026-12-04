@@ -6,7 +6,7 @@ import plotly.graph_objects as go
 import pytest
 
 from data_visualizer import codegen
-from data_visualizer.render import build
+from data_visualizer.render import build, surface
 from data_visualizer.spec import ChartSpec, Kind
 from tests.specs import TIPS_SPECS
 
@@ -27,6 +27,8 @@ def arrays(fig: go.Figure) -> list[dict]:
 
 def expected(df: pd.DataFrame, spec: ChartSpec) -> go.Figure:
     chart = build(df, spec)
+    if chart.func == "surface":
+        return surface(chart.data, **chart.kwargs)
     return getattr(px, chart.func)(chart.data, **chart.kwargs)
 
 

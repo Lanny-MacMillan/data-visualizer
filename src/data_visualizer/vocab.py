@@ -24,6 +24,7 @@ CHART_WORDS = {
     "box": Kind.BOX, "boxplot": Kind.BOX,
     "violin": Kind.VIOLIN,
     "heatmap": Kind.HEATMAP,
+    "surface": Kind.SURFACE,
     "treemap": Kind.TREEMAP,
     "sunburst": Kind.SUNBURST,
     "pie": Kind.DONUT, "donut": Kind.DONUT, "share": Kind.DONUT, "proportion": Kind.DONUT,

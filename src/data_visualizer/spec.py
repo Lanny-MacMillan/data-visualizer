@@ -18,6 +18,7 @@ class Kind(StrEnum):
     BOX = "box"
     VIOLIN = "violin"
     HEATMAP = "heatmap"
+    SURFACE = "surface"
     CORR = "corr"
     TREEMAP = "treemap"
     SUNBURST = "sunburst"
@@ -37,6 +38,7 @@ KIND_NAMES = {
     Kind.BOX: "Box plot",
     Kind.VIOLIN: "Violin",
     Kind.HEATMAP: "Heatmap",
+    Kind.SURFACE: "3D surface",
     Kind.CORR: "Correlation matrix",
     Kind.TREEMAP: "Treemap",
     Kind.SUNBURST: "Sunburst",

@@ -112,3 +112,20 @@ def test_maps():
         chart = build(gap, spec)
         assert chart.kwargs["locationmode"] == ("ISO-3" if x == "iso_alpha" else "country names")
         assert figure(gap, spec).data
+
+
+def test_weekday_hour_surface():
+    df = pd.DataFrame({"t": pd.date_range("2024-01-01", periods=24 * 14, freq="h"), "n": 1})
+    spec = ChartSpec(Kind.SURFACE, x="t", y=("n",), agg="sum", grain=WEEKDAY_HOUR)
+    fig = figure(df, spec)
+    assert fig.data[0].type == "surface"
+    assert list(fig.data[0].y) == [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ]
+    assert fig.layout.scene.zaxis.title.text == "Total n"

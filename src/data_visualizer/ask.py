@@ -380,6 +380,11 @@ def assemble(p: _Parts, df: pd.DataFrame, prof: Profile) -> ChartSpec | None:
         cols = tuple(ms if len(ms) >= 2 else numbers[:12])
         return ChartSpec(Kind.CORR, dims=cols, filters=filters) if len(cols) >= 2 else None
 
+    # "3d" on a grid of two groupings (weekday by hour, two categories) means a surface.
+    two_groups = p.weekhour or len(cat_dims) >= 2
+    if chart == Kind.SCATTER3D and two_groups and len(ms) < 3:
+        chart = Kind.SURFACE
+
     if chart == Kind.SCATTER3D:
         pool = ms + p.vs + [n for n in numbers if n not in ms + p.vs]
         if len(pool) < 3:
@@ -394,7 +399,7 @@ def assemble(p: _Parts, df: pd.DataFrame, prof: Profile) -> ChartSpec | None:
         stamps = [c.name for c in prof.columns if c.role == Role.DATE and c.has_time]
         if stamps:
             return ChartSpec(
-                Kind.HEATMAP,
+                Kind.SURFACE if chart == Kind.SURFACE else Kind.HEATMAP,
                 x=stamps[0],
                 y=y,
                 agg=(agg or "mean") if y else None,
@@ -425,9 +430,9 @@ def assemble(p: _Parts, df: pd.DataFrame, prof: Profile) -> ChartSpec | None:
         kind = Kind.BOX if chart == Kind.HISTOGRAM else chart
         return ChartSpec(kind, x=group, y=(value,), color=p.color, filters=filters + latest)
 
-    if chart == Kind.HEATMAP and len(cat_dims) >= 2:
+    if chart in (Kind.HEATMAP, Kind.SURFACE) and len(cat_dims) >= 2:
         return ChartSpec(
-            Kind.HEATMAP,
+            chart,
             dims=(cat_dims[0], cat_dims[1]),
             y=y,
             agg=bar_agg(m) if y else None,
