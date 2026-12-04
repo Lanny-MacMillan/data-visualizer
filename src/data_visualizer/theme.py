@@ -69,6 +69,7 @@ def plotly_template() -> go.layout.Template:
             "plot_bgcolor": "rgba(0,0,0,0)",
             "font": {"family": FONT, "size": 12, "color": COLORS["muted"]},
             "colorway": SERIES,
+            "colorscale": {"sequential": SCALE},
             "margin": {"l": 48, "r": 16, "t": 16, "b": 40},
             "hoverlabel": {
                 "bgcolor": COLORS["surface"],
