@@ -15,7 +15,16 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from .spec import GRAINS, SAMPLE_ROWS, WEEKDAY_HOUR, ChartSpec, Kind, measure_label, pretty
+from .spec import (
+    GRAINS,
+    SAMPLE_ROWS,
+    WEEKDAY_HOUR,
+    ChartSpec,
+    Kind,
+    measure_label,
+    phrase,
+    pretty,
+)
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 MAX_CELLS = 15  # rows/columns kept on a heatmap axis
@@ -59,20 +68,22 @@ def title_for(spec: ChartSpec) -> str:
         return spec.title
     measure = measure_label(spec)
     if spec.kind in (Kind.SCATTER, Kind.SCATTER3D):
-        return f"{pretty(spec.y[0])} vs {pretty(spec.x).lower()}"
+        return f"{pretty(spec.y[0])} vs {phrase(spec.x)}"
     if spec.kind == Kind.HISTOGRAM:
-        return f"Distribution of {pretty(spec.x).lower()}"
+        return f"Distribution of {phrase(spec.x)}"
     if spec.kind == Kind.CORR:
         return "How the numbers move together"
     if spec.kind == Kind.MAP:
-        return f"{measure} by location" if spec.y else "Locations"
+        return f"{pretty(spec.color)} by location" if spec.color else "Locations"
     if spec.kind == Kind.HEATMAP and spec.grain == WEEKDAY_HOUR:
         return f"{measure} by weekday and hour"
     if spec.kind in (Kind.HEATMAP, Kind.TREEMAP, Kind.SUNBURST):
-        return f"{measure} by " + " and ".join(pretty(d).lower() for d in spec.dims)
+        return f"{measure} by " + " and ".join(phrase(d) for d in spec.dims)
     if spec.kind in (Kind.LINE, Kind.AREA) and len(spec.y) > 1:
         return ", ".join(spec.y) + " over time"
-    by = pretty(spec.x).lower() if spec.x else ""
+    if spec.kind in (Kind.LINE, Kind.AREA) and spec.color:
+        return f"{measure} over time by {phrase(spec.color)}"
+    by = phrase(spec.x) if spec.x else ""
     if spec.kind in (Kind.LINE, Kind.AREA) and spec.grain:
         by = GRAINS[spec.grain]
     return f"{measure} by {by}" if by else measure
@@ -90,6 +101,18 @@ class _Recorder:
 
 def is_label(s: pd.Series) -> bool:
     return not (pd.api.types.is_numeric_dtype(s) or pd.api.types.is_datetime64_any_dtype(s))
+
+
+def is_ordinal(s: pd.Series) -> bool:
+    """Labels like '0-1', '1-2', '10+' that have a natural order."""
+    return is_label(s) and s.astype(str).str.match(r"^\s*-?\d").mean() >= 0.9
+
+
+ORDINAL_KEY = r'key=lambda s: s.str.extract(r"(-?[\d.]+)")[0].astype(float)'
+
+
+def _ordinal_key(s: pd.Series) -> pd.Series:
+    return s.str.extract(r"(-?[\d.]+)")[0].astype(float)
 
 
 def _filters(r: _Recorder, spec: ChartSpec) -> None:
@@ -140,6 +163,12 @@ def _top_other(r: _Recorder, x: str, spec: ChartSpec, agg: str, n: int) -> bool:
         lambda d: d.assign(**{x: d[x].where(d[x].isin(top), "Other")}),
     )
     return True
+
+
+def skewed(s: pd.Series) -> bool:
+    """Positive values spread over orders of magnitude read better on a log axis."""
+    s = s.dropna()
+    return bool(len(s) and s.min() > 0 and s.max() / s.median() > 50)
 
 
 def _keep_top(r: _Recorder, name: str, n: int) -> None:
@@ -194,7 +223,13 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
         keys = [x] + ([spec.color] if spec.color else [])
         _group(r, keys, spec, agg)
         func = "bar"
-        if is_label(r.d[x]):
+        if is_ordinal(r.d[x]):
+            r(
+                f"d = d.sort_values({lit(x)}, {ORDINAL_KEY})",
+                lambda d: d.sort_values(x, key=_ordinal_key),
+            )
+            kw = {"x": x, "y": value, "color": spec.color}
+        elif is_label(r.d[x]):
             r(
                 f"d = d.sort_values({lit(value)}, ascending=False)",
                 lambda d: d.sort_values(value, ascending=False),
@@ -226,6 +261,9 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
             func = "scatter"
         if len(r.d) > 2000:
             kw["opacity"] = 0.6
+        for axis, name in (("log_x", spec.x), ("log_y", spec.y[0])):
+            if k == Kind.SCATTER and skewed(r.d[name]):
+                kw[axis] = True
 
     elif k == Kind.HISTOGRAM:
         func = "histogram"

@@ -1,5 +1,6 @@
 """A chart described as data. Suggestions, typed requests and the builder all produce these."""
 
+import re
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
@@ -95,16 +96,27 @@ class ChartSpec:
         return {c for c in used if c}
 
 
+def phrase(name: str) -> str:
+    """Column name as words for the middle of a sentence. Acronyms keep their case."""
+    spaced = re.sub(r"([a-z0-9])([A-Z][a-z])", r"\1 \2", str(name))
+    parts = [p for p in re.split(r"[^a-zA-Z0-9]+", spaced) if p]
+    return " ".join(p if p.isupper() and len(p) > 1 else p.lower() for p in parts) or str(name)
+
+
 def pretty(name: str) -> str:
-    """'gdpPercap' -> 'Gdp percap', 'total_bill' -> 'Total bill'."""
-    text = " ".join(words(name)) or str(name)
+    """'gdpPercap' -> 'Gdp percap', 'total_bill' -> 'Total bill', 'GOOG' -> 'GOOG'."""
+    text = phrase(name)
     return text[0].upper() + text[1:]
 
 
 def measure_label(spec: ChartSpec) -> str:
     if not spec.y:
         return "Rows"
-    name = pretty(spec.y[0]).lower() if spec.agg else pretty(spec.y[0])
+    if not spec.agg:
+        return pretty(spec.y[0])
+    name = phrase(spec.y[0])
+    if spec.agg == "sum" and words(name)[:1] in (["total"], ["sum"], ["count"]):
+        return pretty(name)
     if spec.agg == "count":
         return f"Count of {name}"
-    return f"{AGG_NAMES[spec.agg]} {name}" if spec.agg else name
+    return f"{AGG_NAMES[spec.agg]} {name}"
