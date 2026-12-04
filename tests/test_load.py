@@ -102,3 +102,20 @@ def test_unreadable_files_raise_a_clear_error(data, name):
 def test_unsupported_extension():
     with pytest.raises(LoadError, match="CSV"):
         read_table(b"x", "photo.png")
+
+
+def test_cleanup_notes_explain_what_changed():
+    text = "\nwhen;price;price\n01/05/2024;$1.234,50;a\n;;\n02/05/2024;N/A;b\n"
+    notes = read_table(csv(text, "latin-1"), "messy.csv").attrs["notes"]
+    joined = "\n".join(notes)
+    assert "semicolons" in joined
+    assert "commas for decimals" in joined
+    assert "Skipped 1 blank row" in joined
+    assert 'Two columns were called "price"' in joined
+    assert 'price: text like "$1.234,50" read as numbers' in joined
+    assert 'price: 1 "N/A" cell treated as missing' in joined
+    assert "when: read as dates" in joined
+
+
+def test_clean_file_has_no_notes():
+    assert read_table(csv("a,b\n1,2\n"), "ok.csv").attrs["notes"] == []
