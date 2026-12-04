@@ -82,6 +82,7 @@ class ChartSpec:
     agg: str | None = None
     grain: str | None = None
     top: int | None = None
+    others: bool = True
     filters: tuple[tuple[str, str, Any], ...] = ()
     title: str = ""
     reason: str = ""

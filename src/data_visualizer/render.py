@@ -119,7 +119,13 @@ def _filters(r: _Recorder, spec: ChartSpec) -> None:
     keep = sorted(spec.columns)
     r(f"d = df.dropna(subset={lit(keep)})", lambda d: d.dropna(subset=keep))
     for name, op, value in spec.filters:
-        if op == "year" and pd.api.types.is_datetime64_any_dtype(r.d[name]):
+        if op == "in":
+            values = list(value)
+            r(
+                f"d = d[{col(name)}.isin({lit(values)})]",
+                lambda d, n=name, v=values: d[d[n].isin(v)],
+            )
+        elif op == "year" and pd.api.types.is_datetime64_any_dtype(r.d[name]):
             r(
                 f"d = d[{col(name)}.dt.year == {lit(value)}]",
                 lambda d, n=name, v=value: d[d[n].dt.year == v],
@@ -171,6 +177,22 @@ def skewed(s: pd.Series) -> bool:
     return bool(len(s) and s.min() > 0 and s.max() / s.median() > 50)
 
 
+def _keep_rank(r: _Recorder, x: str, spec: ChartSpec, agg: str, n: int) -> None:
+    """Keep only the n biggest groups (or smallest, when n is negative)."""
+    pick = "nlargest" if n > 0 else "nsmallest"
+    n = abs(n)
+    if r.d[x].nunique() <= n:
+        return
+    if spec.y:
+        rank = f"d.groupby({lit(x)})[{lit(spec.y[0])}].agg({lit(agg)}).{pick}({n}).index"
+        keep = getattr(r.d.groupby(x)[spec.y[0]].agg(agg), pick)(n).index
+    else:
+        rank = f"{col(x)}.value_counts().{pick}({n}).index"
+        keep = getattr(r.d[x].value_counts(), pick)(n).index
+    r(f"keep = {rank}", lambda d: d)
+    r(f"d = d[{col(x)}.isin(keep)]", lambda d: d[d[x].isin(keep)])
+
+
 def _keep_top(r: _Recorder, name: str, n: int) -> None:
     if r.d[name].nunique() > n:
         r(
@@ -219,7 +241,11 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
 
     elif k == Kind.BAR:
         x = spec.x
-        other = bool(spec.top) and _top_other(r, x, spec, agg, spec.top)
+        other = False
+        if spec.top and spec.others and spec.top > 0:
+            other = _top_other(r, x, spec, agg, spec.top)
+        elif spec.top:
+            _keep_rank(r, x, spec, agg, spec.top)
         keys = [x] + ([spec.color] if spec.color else [])
         _group(r, keys, spec, agg)
         func = "bar"
@@ -230,9 +256,10 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
             )
             kw = {"x": x, "y": value, "color": spec.color}
         elif is_label(r.d[x]):
+            up = bool(spec.top and spec.top < 0)
             r(
-                f"d = d.sort_values({lit(value)}, ascending=False)",
-                lambda d: d.sort_values(value, ascending=False),
+                f"d = d.sort_values({lit(value)}, ascending={up})",
+                lambda d: d.sort_values(value, ascending=up),
             )
             if other:
                 r(
