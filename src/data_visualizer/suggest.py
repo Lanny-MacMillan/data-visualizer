@@ -35,9 +35,18 @@ def default_agg(name: str) -> str:
 
 
 def pick_grain(dates: pd.Series, has_time: bool) -> str:
-    """The finest period that still gives a readable number of points."""
-    for grain in (["h"] if has_time else []) + ["D", "W", "M", "Q", "Y"]:
-        if dates.dt.to_period(grain).nunique() <= 800:
+    """The finest period that gives a readable line.
+
+    One row per date keeps its own spacing (up to 800 points). Many rows per date,
+    like individual orders, roll up until each point averages a few rows, so the
+    line shows a trend instead of noise.
+    """
+    grains = (["h"] if has_time else []) + ["D", "W", "M", "Q", "Y"]
+    for grain in grains:
+        periods = dates.dt.to_period(grain).nunique()
+        if periods > 800:
+            continue
+        if dates.is_unique or len(dates) / periods >= 3:
             return grain
     return "Y"
 

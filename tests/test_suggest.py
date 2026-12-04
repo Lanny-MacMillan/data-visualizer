@@ -126,3 +126,5 @@ def test_helpers():
     hourly = pd.Series(pd.date_range("2024-01-01", periods=200, freq="h"))
     assert pick_grain(hourly, True) == "h"
     assert pick_grain(pd.Series(pd.date_range("2000-01-01", periods=5000)), False) == "W"
+    orders = pd.Series(pd.date_range("2024-01-01", periods=700).repeat(2))
+    assert pick_grain(orders, False) == "W"

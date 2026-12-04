@@ -220,6 +220,8 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
     sampled = False
     k = spec.kind
     agg = spec.agg or ("sum" if spec.y else "count")
+    if k in (Kind.LINE, Kind.AREA) and len(spec.y) > 1 and not spec.agg:
+        agg = "mean"  # several series on one axis, like prices, are averaged when rolled up
 
     if k in (Kind.LINE, Kind.AREA):
         x = spec.x
