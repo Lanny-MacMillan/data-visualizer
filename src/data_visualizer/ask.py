@@ -511,7 +511,14 @@ def assemble(p: _Parts, df: pd.DataFrame, prof: Profile) -> ChartSpec | None:
             grain = None
             if pd.api.types.is_datetime64_any_dtype(df[date]):
                 grain = p.grain or pick_grain(df[date].dropna(), prof.column(date).has_time)
-            return ChartSpec(Kind.LINE, x=date, y=(m,), agg=agg or default_agg(m), grain=grain)
+            return ChartSpec(
+                Kind.LINE,
+                x=date,
+                y=(m,),
+                agg=agg or default_agg(m),
+                grain=grain,
+                filters=filters,
+            )
         return ChartSpec(Kind.HISTOGRAM, x=m, filters=filters + latest)
 
     # Only filters ("tip on sunday" without a recognised measure falls here too)

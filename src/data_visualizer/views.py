@@ -51,7 +51,9 @@ def describe(spec: ChartSpec) -> str:
     elif not spec.y:
         parts.append("Count of rows")
     elif spec.agg:
-        parts.append(f"{AGG_PHRASES[spec.agg]} {' and '.join(spec.y)}")
+        names = " and ".join(spec.y)
+        already = spec.agg == "sum" and names.lower().startswith(("total", "sum"))
+        parts.append(names if already else f"{AGG_PHRASES[spec.agg]} {names}")
     else:
         parts.append(" and ".join(spec.y))
 

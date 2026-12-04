@@ -104,7 +104,11 @@ CASES = [
     ("gapminder", "population by continent and country", dict(kind=Kind.TREEMAP)),
     ("gapminder", "treemap of population", dict(kind=Kind.TREEMAP, dims=("continent", "country"))),
     ("gapminder", "bottom 5 countries by life expectancy", dict(top=-5, others=False)),
-    ("gapminder", "life expectancy in China", dict(kind=Kind.LINE, x="year")),
+    (
+        "gapminder",
+        "life expectancy in China",
+        dict(kind=Kind.LINE, x="year", filters=(("country", "==", "China"),)),
+    ),
     ("gapminder", "lifeexp vs gdp colored by continent", dict(x="gdpPercap", color="continent")),
     (
         "gapminder",
