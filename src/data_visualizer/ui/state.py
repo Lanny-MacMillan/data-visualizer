@@ -122,15 +122,19 @@ def sidebar() -> Dataset:
                     st.error(str(err))
         if dataset is None:
             keys = list(SAMPLES)
+            if "sample" not in st.session_state:
+                # ?sample=taxi opens that dataset, so links can point at one.
+                linked = st.query_params.get("sample")
+                st.session_state["sample"] = linked if linked in SAMPLES else DEFAULT
             key = st.selectbox(
                 "Sample dataset",
                 keys,
-                index=keys.index(st.session_state.get("sample", DEFAULT)),
                 format_func=lambda k: SAMPLES[k].title,
                 key="sample",
                 disabled=source == "Upload" and st.session_state.get("upload") is not None,
             )
             dataset = sample_dataset(key)
+            st.query_params["sample"] = key
 
         st.markdown(f"**{dataset.title}**")
         if dataset.blurb:

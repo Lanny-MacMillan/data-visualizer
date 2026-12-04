@@ -396,6 +396,8 @@ def build(df: pd.DataFrame, spec: ChartSpec) -> Chart:
     kw = {key: v for key, v in kw.items() if v is not None}
     if func != "imshow":
         kw["labels"] = {c: label for c, label in labels.items() if c in r.d.columns}
+        if func == "histogram":
+            kw["labels"]["count"] = "Rows"
     kw["title"] = title_for(spec)
     return Chart(data=r.d, code=r.code, func=func, kwargs=kw, after=after, sampled=sampled)
 
