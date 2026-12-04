@@ -7,12 +7,18 @@ from .state import Dataset, cached_profile, cached_suggestions
 
 
 def date_span(ds: Dataset, dates: list[str]) -> str:
+    """Short enough for a tile: 1952–2007, 2024–2026, Jan–Sep 2026."""
     if not dates:
         return "None"
     s = ds.df[dates[0]].dropna()
-    if pd.api.types.is_datetime64_any_dtype(s):
-        return f"{s.min():%b %Y} to {s.max():%b %Y}"
-    return f"{s.min()} to {s.max()}"
+    if not pd.api.types.is_datetime64_any_dtype(s):
+        return f"{s.min()}–{s.max()}"
+    first, last = s.min(), s.max()
+    if first.year != last.year:
+        return f"{first.year}–{last.year}"
+    if first.month != last.month:
+        return f"{first:%b}–{last:%b %Y}"
+    return f"{last:%b %Y}"
 
 
 def render(ds: Dataset) -> None:

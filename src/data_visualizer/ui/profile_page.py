@@ -38,7 +38,7 @@ def fmt(value, role: Role) -> str:
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return ""
     if isinstance(value, pd.Timestamp):
-        return f"{value:%Y-%m-%d}"
+        return f"{value:%b %Y}"
     if role == Role.DATE:
         return str(int(value))
     if isinstance(value, float | int):
@@ -48,6 +48,19 @@ def fmt(value, role: Role) -> str:
                 return f"{value / limit:.3g}{suffix}"
         return f"{value:.4g}"
     return str(value)
+
+
+def preview(df: pd.DataFrame, rows: int = 500) -> pd.DataFrame:
+    """First rows, with dates that have no time shown as plain dates."""
+    head = df.head(rows).copy()
+    for col in head.columns:
+        s = head[col]
+        if (
+            pd.api.types.is_datetime64_any_dtype(s)
+            and (s.dropna() == s.dropna().dt.normalize()).all()
+        ):
+            head[col] = s.dt.date
+    return head
 
 
 def render(ds: Dataset) -> None:
@@ -80,7 +93,7 @@ def render(ds: Dataset) -> None:
                 "Min": fmt(c.min, c.role),
                 "Max": fmt(c.max, c.role),
                 "Average": fmt(c.mean, c.role) if c.role != Role.DATE else "",
-                "Outliers": c.outliers if c.role == Role.NUMBER else pd.NA,
+                "Outliers": f"{c.outliers:,}" if c.role == Role.NUMBER else "",
                 "Shape": shape(ds.df, c),
                 "Most common": ", ".join(str(v) for v, _ in c.top_values[:3]),
             }
@@ -99,7 +112,7 @@ def render(ds: Dataset) -> None:
             "Read as": st.column_config.TextColumn(
                 "Read as", help="; ".join(f"{r.value}: {h}" for r, h in ROLE_HELP.items())
             ),
-            "Outliers": st.column_config.NumberColumn(
+            "Outliers": st.column_config.TextColumn(
                 "Outliers", help="Values more than 1.5 × the middle half's range outside it"
             ),
         },
@@ -115,7 +128,7 @@ def render(ds: Dataset) -> None:
         )
 
     st.markdown("### First rows")
-    st.dataframe(ds.df.head(500), width="stretch", hide_index=True)
+    st.dataframe(preview(ds.df), width="stretch", hide_index=True)
     st.download_button(
         "Download the cleaned data as CSV",
         ds.df.to_csv(index=False),
