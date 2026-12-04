@@ -52,6 +52,14 @@ h3 {{ font-size: 1rem !important; }}
 [data-testid="stSidebar"] {{ border-right: 1px solid {COLORS["border"]}; }}
 [data-testid="stExpander"] details {{ border-color: {COLORS["border"]}; border-radius: 10px; }}
 code {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
+/* Streamlit only shows the sidebar's collapse button on hover; keep it visible. */
+[data-testid="stSidebarCollapseButton"] {{
+    display: flex !important; visibility: visible !important;
+}}
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stExpandSidebarButton"] {{
+    border: 1px solid {COLORS["border"]}; border-radius: 8px; background: {COLORS["surface"]};
+}}
 .brand {{ font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: {COLORS["text"]}; }}
 .tagline {{ color: {COLORS["muted"]}; font-size: 0.85rem; margin: 2px 0 14px; }}
 .eyebrow {{
