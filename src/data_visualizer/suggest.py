@@ -19,6 +19,8 @@ _SUM_WORDS = """
     frequency fare sum
 """
 SUM_WORDS = set(_SUM_WORDS.split())
+MEAN_WORDS = {"avg", "average", "mean", "median", "rate", "pct", "percent", "ratio", "per"}
+MONEY_WORDS = {"revenue", "sales", "amount", "spend", "spending", "profit", "income"}
 DIRECTION_WORDS = {"direction", "wind", "heading", "bearing", "angle", "compass"}
 TOP_BARS = 15
 MAX_DONUT = 6
@@ -26,7 +28,10 @@ PER_KIND = 2
 
 
 def default_agg(name: str) -> str:
-    return "sum" if set(words(name)) & SUM_WORDS else "mean"
+    tokens = set(words(name))
+    if tokens & MEAN_WORDS:
+        return "mean"
+    return "sum" if tokens & SUM_WORDS else "mean"
 
 
 def pick_grain(dates: pd.Series, has_time: bool) -> str:
@@ -38,8 +43,19 @@ def pick_grain(dates: pd.Series, has_time: bool) -> str:
 
 
 def measures(prof: Profile) -> list[str]:
+    """Numbers, most likely to be "the" measure first: money, then other totals."""
     numbers = prof.by_role(Role.NUMBER)
-    return sorted(numbers, key=lambda n: default_agg(n) != "sum")
+    return sorted(numbers, key=lambda n: (default_agg(n) != "sum", not set(words(n)) & MONEY_WORDS))
+
+
+def discrete(df: pd.DataFrame, prof: Profile) -> list[str]:
+    """Whole-number columns with a handful of values (party size, hour, rating) work as groups."""
+    out = []
+    for name in prof.by_role(Role.NUMBER):
+        s = df[name].dropna()
+        if 3 <= s.nunique() <= 31 and (s % 1 == 0).all():
+            out.append(name)
+    return out
 
 
 def categories(df: pd.DataFrame, prof: Profile) -> list[str]:
@@ -304,6 +320,22 @@ def candidates(df: pd.DataFrame, prof: Profile) -> list[tuple[float, ChartSpec]]
                     filters=latest,
                     reason=f"The spread of {phrase(spread)} within each "
                     f"{phrase(c)}, outliers included",
+                ),
+            )
+
+    for d in discrete(df, prof)[:1]:
+        value = next((n for n in nums if n != d), None)
+        if value:
+            add(
+                66,
+                ChartSpec(
+                    Kind.BAR,
+                    x=d,
+                    y=(value,),
+                    agg=default_agg(value),
+                    filters=latest,
+                    reason=f"{pretty(d)} has only {df[d].nunique()} values: "
+                    f"compare {phrase(value)} across them",
                 ),
             )
 
