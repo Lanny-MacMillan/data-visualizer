@@ -84,3 +84,14 @@ def test_load_line(name, line):
 def test_odd_column_names_are_quoted_safely():
     df = pd.DataFrame({'say "hi"': ["a", "b"], "n\\x": [1, 2]})
     assert_same_chart(df, ChartSpec(Kind.BAR, x='say "hi"', y=("n\\x",), agg="sum"))
+
+
+@pytest.mark.parametrize("name", ["gapminder", "tips", "iris", "stocks", "carshare", "wind"])
+def test_shown_code_matches_for_every_suggestion(name):
+    from data_visualizer.load import clean
+    from data_visualizer.profile import profile
+    from data_visualizer.suggest import suggest
+
+    df = clean(getattr(px.data, name)())
+    for spec in suggest(df, profile(df)):
+        assert_same_chart(df, spec)
