@@ -416,7 +416,11 @@ def figure(df: pd.DataFrame, spec: ChartSpec) -> go.Figure:
 
 def style(fig: go.Figure, spec: ChartSpec) -> None:
     """Cosmetics that don't change what the chart says. Not part of the shown code."""
-    fig.update_layout(height=420, title={"font": {"size": 14}, "x": 0, "xanchor": "left"})
+    fig.update_layout(
+        height=420,
+        title={"font": {"size": 14}, "x": 0, "xanchor": "left", "y": 0.98, "yanchor": "top"},
+        margin={"t": 56},
+    )
     fig.update_layout(legend={"orientation": "h", "y": -0.18, "title": None})
     if spec.kind == Kind.CHOROPLETH:
         fig.update_geos(
@@ -426,7 +430,10 @@ def style(fig: go.Figure, spec: ChartSpec) -> None:
             landcolor="#17181C",
             showland=True,
             projection_type="natural earth",
+            lataxis_range=[-58, 85],
         )
+        fig.update_layout(margin={"l": 0, "r": 0, "b": 0})
+        fig.update_coloraxes(colorbar={"thickness": 10, "len": 0.6})
     if spec.kind in (Kind.TREEMAP, Kind.SUNBURST):
         fig.update_traces(marker={"line": {"color": "#08090B", "width": 1}})
         fig.update_layout(margin={"t": 48, "l": 8, "r": 8, "b": 8})

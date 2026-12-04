@@ -181,16 +181,19 @@ def candidates(df: pd.DataFrame, prof: Profile) -> list[tuple[float, ChartSpec]]
         )
 
     for country in prof.by_role(Role.COUNTRY)[:1]:
-        if m:
+        # A rate like life expectancy makes a better map than a total like population,
+        # which only lights up the biggest countries.
+        value = spread
+        if value:
             add(
                 93,
                 ChartSpec(
                     Kind.CHOROPLETH,
                     x=country,
-                    y=(m,),
-                    agg=default_agg(m),
+                    y=(value,),
+                    agg=default_agg(value),
                     filters=latest,
-                    reason=f"Country names: {phrase(m)} on a world map{when}",
+                    reason=f"Country names: {phrase(value)} on a world map{when}",
                 ),
             )
 
