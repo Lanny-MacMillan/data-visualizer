@@ -12,21 +12,32 @@ st.markdown(theme.CSS, unsafe_allow_html=True)
 
 dataset = sidebar()
 
+
+def waiting_for_upload() -> None:
+    st.markdown('<div class="eyebrow">Upload</div>', unsafe_allow_html=True)
+    st.markdown("## Drop in a file to start")
+    st.markdown(
+        '<p class="lede">Use the upload box on the left: CSV, Excel, Parquet or JSON. '
+        "Or switch back to Samples to try a built-in dataset.</p>",
+        unsafe_allow_html=True,
+    )
+
+
+def page(render):
+    return waiting_for_upload if dataset is None else lambda: render(dataset)
+
+
 pages = {
     "explore": st.Page(
-        lambda: explore.render(dataset),
+        page(explore.render),
         title="Explore",
         icon=":material/dashboard:",
         default=True,
     ),
-    "ask": st.Page(
-        lambda: ask_page.render(dataset), title="Ask", icon=":material/chat:", url_path="ask"
-    ),
-    "build": st.Page(
-        lambda: build.render(dataset), title="Build", icon=":material/tune:", url_path="build"
-    ),
+    "ask": st.Page(page(ask_page.render), title="Ask", icon=":material/chat:", url_path="ask"),
+    "build": st.Page(page(build.render), title="Build", icon=":material/tune:", url_path="build"),
     "profile": st.Page(
-        lambda: profile_page.render(dataset),
+        page(profile_page.render),
         title="Profile",
         icon=":material/table_chart:",
         url_path="profile",

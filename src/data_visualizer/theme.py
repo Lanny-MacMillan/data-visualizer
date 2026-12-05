@@ -60,6 +60,14 @@ code {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
 [data-testid="stExpandSidebarButton"] {{
     border: 1px solid {COLORS["border"]}; border-radius: 8px; background: {COLORS["surface"]};
 }}
+/* Credit line pinned to the bottom of the sidebar. */
+[data-testid="stSidebarUserContent"] {{ padding-bottom: 4.5rem; }}
+.st-key-sidebar-footer {{
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 12px 1.5rem 14px; border-top: 1px solid {COLORS["border"]};
+    background: {COLORS["bg"]};
+}}
+[data-testid="stSidebarContent"] {{ position: relative; }}
 .brand {{ font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: {COLORS["text"]}; }}
 .tagline {{ color: {COLORS["muted"]}; font-size: 0.85rem; margin: 2px 0 14px; }}
 .eyebrow {{

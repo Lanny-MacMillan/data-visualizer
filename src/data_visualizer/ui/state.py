@@ -92,7 +92,8 @@ def upload_dataset(file, sheet: str | None) -> Dataset:
     )
 
 
-def sidebar() -> Dataset:
+def sidebar() -> Dataset | None:
+    """The chosen dataset, or None while Upload is picked and no file is in yet."""
     with st.sidebar:
         st.markdown(
             '<div class="brand">Data Visualizer</div>'
@@ -120,7 +121,7 @@ def sidebar() -> Dataset:
                     dataset = upload_dataset(file, sheet)
                 except LoadError as err:
                     st.error(str(err))
-        if dataset is None:
+        if source != "Upload":
             keys = list(SAMPLES)
             if "sample" not in st.session_state:
                 # ?sample=taxi opens that dataset, so links can point at one.
@@ -131,21 +132,24 @@ def sidebar() -> Dataset:
                 keys,
                 format_func=lambda k: SAMPLES[k].title,
                 key="sample",
-                disabled=source == "Upload" and st.session_state.get("upload") is not None,
             )
             dataset = sample_dataset(key)
             st.query_params["sample"] = key
 
-        st.markdown(f"**{dataset.title}**")
-        if dataset.blurb:
-            st.caption(dataset.blurb)
-        if dataset.credit:
-            st.caption(f"Source: [{dataset.credit}]({dataset.url})")
-        st.divider()
-        st.caption(
-            "Built in Python with pandas, Plotly and Streamlit. "
-            "[Source on GitHub](https://github.com/Lanny-MacMillan/data-visualizer)"
-        )
+        if dataset is not None:
+            st.markdown(f"**{dataset.title}**")
+            if dataset.blurb:
+                st.caption(dataset.blurb)
+            if dataset.credit:
+                st.caption(f"Source: [{dataset.credit}]({dataset.url})")
+        # Pinned to the bottom of the sidebar by the theme CSS.
+        with st.container(key="sidebar-footer"):
+            st.caption(
+                "Built in Python with pandas, Plotly and Streamlit. "
+                "[Source on GitHub](https://github.com/Lanny-MacMillan/data-visualizer)"
+            )
+    if dataset is None:
+        return None
     if st.session_state.get("dataset_id") != dataset.id:
         # A new dataset makes old requests and builder settings meaningless.
         for key in ("question", "build_spec"):
