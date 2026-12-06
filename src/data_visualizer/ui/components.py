@@ -21,7 +21,7 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "chart"
 
 
-@st.dialog("Code", width="large")
+@st.dialog("Code", width=860)
 def show_code(title: str, code: str) -> None:
     """The chart's code in a centered window that's the same size for every chart."""
     st.caption(title)
