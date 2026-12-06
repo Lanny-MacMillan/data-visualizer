@@ -9,7 +9,7 @@ Python that draws it.
 No backend, no database, no AI service. The chart picking is plain Python rules, written and
 tested by hand.
 
-![Explore page: suggested charts for the Gapminder dataset](docs/explore.png)
+![Explore page: suggested charts for the NYC taxi data, including the busiest hours of the week as a 3D surface](docs/explore.png)
 
 ## What it does
 
