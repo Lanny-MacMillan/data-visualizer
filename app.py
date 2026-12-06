@@ -3,7 +3,7 @@
 import streamlit as st
 
 from data_visualizer import theme
-from data_visualizer.ui import ask_page, build, explore, profile_page
+from data_visualizer.ui import build, explore, profile_page
 from data_visualizer.ui.state import sidebar
 
 st.set_page_config(page_title="Data Visualizer", page_icon=":material/insights:", layout="wide")
@@ -34,7 +34,6 @@ pages = {
         icon=":material/dashboard:",
         default=True,
     ),
-    "ask": st.Page(page(ask_page.render), title="Ask", icon=":material/chat:", url_path="ask"),
     "build": st.Page(page(build.render), title="Build", icon=":material/tune:", url_path="build"),
     "profile": st.Page(
         page(profile_page.render),

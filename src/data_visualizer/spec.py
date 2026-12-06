@@ -1,4 +1,4 @@
-"""A chart described as data. Suggestions, typed requests and the builder all produce these."""
+"""A chart described as data. Suggestions and the builder all produce these."""
 
 import re
 from dataclasses import dataclass, replace

@@ -1,6 +1,5 @@
 import pytest
 
-from data_visualizer.ask import ask, examples
 from data_visualizer.profile import profile
 from data_visualizer.render import figure
 from data_visualizer.samples import DEFAULT, SAMPLES, load_sample
@@ -15,10 +14,6 @@ def test_every_sample_loads_and_charts(key):
     assert len(specs) >= 3
     for spec in specs:
         assert figure(df, spec).data
-    for text in examples(df, prof):
-        answer = ask(text, df, prof)
-        assert answer.spec is not None, text
-        assert figure(df, answer.spec).data
 
 
 def test_messy_sample_reports_its_cleanup():

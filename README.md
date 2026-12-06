@@ -1,14 +1,13 @@
 # Data Visualizer
 
 Drop in a table and get the right charts. A Python web app that reads a messy file, works out
-what each column is, suggests charts with the reason for each one, and draws whatever you type
-in plain English ("average tip by day for smokers", "top 10 countries by population in 2007").
-Every chart shows the Python that draws it.
+what each column is, and suggests charts with the reason for each one. Every chart shows the
+Python that draws it.
 
 **Live demo: [chart-my-data.streamlit.app](https://chart-my-data.streamlit.app)**
 
-No backend, no database, no AI service. The chart picking and the request parser are plain
-Python rules, written and tested by hand.
+No backend, no database, no AI service. The chart picking is plain Python rules, written and
+tested by hand.
 
 ![Explore page: suggested charts for the Gapminder dataset](docs/explore.png)
 
@@ -22,43 +21,11 @@ Python rules, written and tested by hand.
   longitude, ID or free text, with missing values, ranges, outliers and a small distribution.
 - **Suggests charts.** About a dozen rules turn the profile into ranked charts, each with a
   one-line reason ("The two most related numbers (r = 0.96)").
-- **Answers typed requests.** A parser turns a sentence into a chart and says how it read it,
-  so you can tell when it guessed wrong. It also offers other ways to draw the same thing.
 - **Lets you build by hand.** Pick the chart type and columns yourself.
 - **Shows the code.** Every chart has a Code button with runnable pandas + Plotly Express, and
   an HTML download of the interactive chart.
 
 Uploads stay in memory for the visit. Nothing is written to disk.
-
-## Typed requests
-
-![Ask page: "top 10 countries by population in 2007"](docs/ask.png)
-
-The parser reads a request in four passes:
-
-1. **Fixed phrases**: "over time", "how many", "colored by", "relationship between", "top 10"
-2. **Column names**: allows plurals, prefixes ("pop" in "population"), single words of longer
-   names ("bill" for `total_bill`), joined words ("per capita" for `gdpPercap`), swapped
-   letters ("dya") and a few synonyms ("gender" for `sex`)
-3. **Values inside columns**: "Sunday" becomes `day == "Sun"`, "in Asia" becomes
-   `continent == "Asia"`, "for non-smokers" becomes `smoker == "No"`
-4. **Keywords**: averages and totals, "by" / "per", "vs", chart types, time grains, years
-
-The pieces are then put together into a chart. Some requests it understands:
-
-| Request | Read as |
-| --- | --- |
-| average tip by day for smokers | Average tip, grouped by day, only where smoker is Yes, as a bar chart |
-| tip vs total bill colored by time | Tip against total_bill, colored by time, as a scatter plot |
-| dinner vs lunch total bill | total_bill, grouped by time, as a bar chart |
-| bottom 5 countries by life expectancy | Average lifeExp, grouped by country, bottom 5, in 2007, as a bar chart |
-| life expectancy in China | Average lifeExp, over year, only where country is China, as a line chart |
-| trips by weekday and hour | Average trips, by weekday and hour, as a heatmap |
-| trips by weekday and hour in 3d | Average trips, by weekday and hour, as a 3D surface |
-| map of gdp in 1977 | Average gdpPercap, for each country, in 1977, as a world map |
-
-If nothing matches, it says which columns exist and suggests close spellings. The test suite
-has 54 requests across seven datasets.
 
 ## Show the code
 
@@ -135,15 +102,12 @@ src/data_visualizer/
     profile.py             column roles and stats
     spec.py                ChartSpec: a chart described as data
     suggest.py             chart suggestion rules
-    vocab.py               words the parser knows, and fuzzy name matching
-    ask.py                 typed request -> ChartSpec
-    views.py               "read as" text, other views, example requests
     render.py              ChartSpec -> Plotly figure, recording each step
     codegen.py             ChartSpec -> runnable Python
     samples.py             built-in datasets
     theme.py               dark theme for the page and charts
-    ui/                    the four pages and shared pieces
-tests/                     227 tests, including a smoke test of every page with every sample
+    ui/                    the three pages and shared pieces
+tests/                     148 tests, including a smoke test of every page with every sample
 scripts/                   sample data generator, keep-awake script
 ```
 

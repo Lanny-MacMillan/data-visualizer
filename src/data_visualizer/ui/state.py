@@ -152,7 +152,6 @@ def sidebar() -> Dataset | None:
         return None
     if st.session_state.get("dataset_id") != dataset.id:
         # A new dataset makes old requests and builder settings meaningless.
-        for key in ("question", "build_spec"):
-            st.session_state.pop(key, None)
+        st.session_state.pop("build_spec", None)
         st.session_state["dataset_id"] = dataset.id
     return dataset

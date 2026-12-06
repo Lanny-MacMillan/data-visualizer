@@ -81,15 +81,6 @@ code {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
     background: rgba(59, 130, 246, 0.12); border-radius: 6px; padding: 2px 8px; margin-right: 10px;
 }}
 .reason {{ color: {COLORS["muted"]}; font-size: 0.85rem; }}
-.read-as {{
-    background: {COLORS["surface"]}; border: 1px solid {COLORS["border"]};
-    border-left: 3px solid {COLORS["accent"]}; border-radius: 8px;
-    padding: 10px 14px; margin: 8px 0 4px; color: {COLORS["text"]};
-}}
-.read-as span {{
-    color: {COLORS["muted"]}; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
-    text-transform: uppercase; margin-right: 10px;
-}}
 </style>
 """
 
