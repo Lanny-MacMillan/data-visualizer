@@ -5,6 +5,8 @@ what each column is, suggests charts with the reason for each one, and draws wha
 in plain English ("average tip by day for smokers", "top 10 countries by population in 2007").
 Every chart shows the Python that draws it.
 
+**Live demo: [chart-my-data.streamlit.app](https://chart-my-data.streamlit.app)**
+
 No backend, no database, no AI service. The chart picking and the request parser are plain
 Python rules, written and tested by hand.
 
