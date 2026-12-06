@@ -60,6 +60,10 @@ code {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
 [data-testid="stExpandSidebarButton"] {{
     border: 1px solid {COLORS["border"]}; border-radius: 8px; background: {COLORS["surface"]};
 }}
+/* Chosen dataset: set apart from the dropdown, with a small source line below. */
+.st-key-dataset-info {{ margin-top: 0.75rem; gap: 0.35rem; }}
+.st-key-dataset-info .source {{ font-size: 0.72rem; color: {COLORS["muted"]}; margin-top: 0.6rem; }}
+.st-key-dataset-info .source a {{ color: {COLORS["muted"]}; }}
 /* Credit line pinned to the bottom of the sidebar. */
 [data-testid="stSidebarUserContent"] {{ padding-bottom: 4.5rem; }}
 .st-key-sidebar-footer {{

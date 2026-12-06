@@ -2,6 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass, field
+from html import escape
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -137,11 +138,16 @@ def sidebar() -> Dataset | None:
             st.query_params["sample"] = key
 
         if dataset is not None:
-            st.markdown(f"**{dataset.title}**")
-            if dataset.blurb:
-                st.caption(dataset.blurb)
-            if dataset.credit:
-                st.caption(f"Source: [{dataset.credit}]({dataset.url})")
+            with st.container(key="dataset-info"):
+                st.markdown(f"**{dataset.title}**")
+                if dataset.blurb:
+                    st.caption(dataset.blurb)
+                if dataset.credit:
+                    st.markdown(
+                        f'<div class="source">Source: <a href="{escape(dataset.url)}" '
+                        f'target="_blank">{escape(dataset.credit)}</a></div>',
+                        unsafe_allow_html=True,
+                    )
         # Pinned to the bottom of the sidebar by the theme CSS.
         with st.container(key="sidebar-footer"):
             st.caption(
