@@ -21,6 +21,13 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "chart"
 
 
+@st.dialog("Code", width="large")
+def show_code(title: str, code: str) -> None:
+    """The chart's code in a centered window that's the same size for every chart."""
+    st.caption(title)
+    st.code(code, language="python", height=520)
+
+
 def chart_card(
     ds: Dataset, spec: ChartSpec, key: str, reason: str | None = None, editable: bool = True
 ) -> None:
@@ -40,8 +47,8 @@ def chart_card(
         if len(ds.df) > SAMPLE_ROWS and spec.kind in POINT_KINDS:
             st.caption(f"Showing a random {SAMPLE_ROWS:,} of {len(ds.df):,} rows.")
         with st.container(horizontal=True, gap="small"):
-            with st.popover("Code", icon=":material/code:"):
-                st.code(cached_code(ds.id, spec, ds.load_code, ds.df), language="python")
+            if st.button("Code", icon=":material/code:", key=f"code-{key}"):
+                show_code(title_for(spec), cached_code(ds.id, spec, ds.load_code, ds.df))
             st.download_button(
                 "HTML",
                 fig.to_html(include_plotlyjs="cdn", full_html=True),
