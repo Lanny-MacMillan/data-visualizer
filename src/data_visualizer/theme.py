@@ -73,6 +73,10 @@ code {{ font-family: 'JetBrains Mono', ui-monospace, monospace; }}
 }}
 [data-testid="stSidebarContent"] {{ position: relative; }}
 .brand {{ font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: {COLORS["text"]}; }}
+.subbrand {{
+    color: {COLORS["accent"]}; font-size: 0.68rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px;
+}}
 .tagline {{ color: {COLORS["muted"]}; font-size: 0.85rem; margin: 2px 0 14px; }}
 .eyebrow {{
     color: {COLORS["accent"]}; font-size: 0.72rem; font-weight: 600;

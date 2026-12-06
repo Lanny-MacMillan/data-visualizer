@@ -1,4 +1,4 @@
-"""Data Visualizer: drop in a table, get the right charts."""
+"""Chart My Data: drop in a table, get the right charts."""
 
 import streamlit as st
 
@@ -6,7 +6,7 @@ from data_visualizer import theme
 from data_visualizer.ui import build, explore, profile_page
 from data_visualizer.ui.state import sidebar
 
-st.set_page_config(page_title="Data Visualizer", page_icon=":material/insights:", layout="wide")
+st.set_page_config(page_title="Chart My Data", page_icon=":material/insights:", layout="wide")
 theme.register()
 st.markdown(theme.CSS, unsafe_allow_html=True)
 

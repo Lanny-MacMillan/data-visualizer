@@ -97,7 +97,8 @@ def sidebar() -> Dataset | None:
     """The chosen dataset, or None while Upload is picked and no file is in yet."""
     with st.sidebar:
         st.markdown(
-            '<div class="brand">Data Visualizer</div>'
+            '<div class="brand">Chart My Data</div>'
+            '<div class="subbrand">Data Visualizer</div>'
             '<div class="tagline">Drop in a table, get the right charts.</div>',
             unsafe_allow_html=True,
         )

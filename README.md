@@ -1,4 +1,4 @@
-# Data Visualizer
+# Chart My Data
 
 Drop in a table and get the right charts. A Python web app that reads a messy file, works out
 what each column is, and suggests charts with the reason for each one. Every chart shows the
